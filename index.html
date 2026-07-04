@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مهرجان الحروف - التشكيل الصوتي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@700&family=Cairo:wght@700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-blue: #2196F3;
+            --red-btn: #e74c3c;
+            --green-btn: #2ecc71;
+            --bg-color: #fdfbf5;
+            --border-color: #4da8da;
+            --main-frame-blue: #3e6480;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh; 
+            overflow: hidden;
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-color);
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .btn-exit {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background-color: #95a5a6;
+            color: white;
+            border: none;
+            padding: 6px 15px;
+            font-family: 'Cairo', sans-serif;
+            font-weight: bold;
+            font-size: 0.9rem;
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+            transition: background 0.2s, transform 0.1s;
+            z-index: 1000;
+        }
+        .btn-exit:hover { background-color: #7f8c8d; }
+        .btn-exit:active { transform: scale(0.95); }
+
+        .main-header {
+            color: #1f3b54;
+            font-size: clamp(1.5rem, 4vw, 2.5rem);
+            margin: 10px 0 10px 0;
+            text-align: center;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+
+        .app-wrapper {
+            width: 100%;
+            max-width: 1100px;
+            background-color: var(--main-frame-blue);
+            border-radius: 30px;
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: row; 
+            gap: 20px;
+            flex: 1; 
+            min-height: 0; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+            align-items: stretch; 
+        }
+
+        /* ----- القسم الأيسر (منطقة الجبل والصعود) ----- */
+        .progress-track-area {
+            flex: 1.6;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background-color: transparent;
+            min-height: 320px;
+        }
+
+        .progress-track-box {
+            background-color: #8bc34a; 
+            border-radius: 25px;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.15);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* رسم الجبل والمسار باستخدام SVG */
+        .road-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* ديكورات الخلفية */
+        .balloon { position: absolute; font-size: 1.5rem; opacity: 0.9; z-index: 3; }
+        .balloon-red { top: 12%; right: 35%; }
+        .balloon-blue { bottom: 30%; left: 15%; }
+        .star { position: absolute; font-size: 1.2rem; color: #ffeb3b; text-shadow: 0 2px 4px rgba(0,0,0,0.4); z-index: 3; }
+        .star-1 { top: 40%; right: 55%; }
+        .star-2 { bottom: 50%; left: 35%; }
+
+        /* حاوية النقاط (نقطة ارتكاز وهمية لا تشغل مساحة) */
+        .point-marker {
+            position: absolute;
+            width: 0; height: 0;
+            z-index: 5;
+            transition: z-index 0.3s;
+        }
+        
+        /* جعل الإيموجي والكلمة يطفوان "فوق" المسار تماماً لتعبر السيارة من تحتهم */
+        .marker-content {
+            position: absolute;
+            bottom: 40px; /* مسافة أمان عالية تضمن عدم ملامسة السيارة */
+            left: 50%; 
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: max-content;
+            gap: 5px;
+        }
+
+        /* مواقع المراحل تتطابق رياضياً مع إحداثيات SVG الجديدة */
+        .point-start { right: 15%; bottom: 25%; }
+        .point-mid   { right: 50%; bottom: 45%; }
+        .point-end   { right: 85%; bottom: 65%; }
+
+        /* الهالة المضيئة والوجوه */
+        .emoji-halo {
+            background: radial-gradient(circle, rgba(255,255,255,0.85) 20%, rgba(255,255,255,0) 70%);
+            width: clamp(45px, 10vw, 65px);
+            height: clamp(45px, 10vw, 65px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .track-emoji {
+            font-size: clamp(1.6rem, 4vw, 2.2rem); 
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            transform-origin: center bottom;
+            transition: transform 0.3s ease, filter 0.3s ease;
+        }
+
+        /* نصوص المراحل */
+        .track-label {
+            font-size: clamp(0.7rem, 2vw, 0.95rem);
+            color: #1f3b54;
+            font-weight: 900;
+            background-color: #e8f5e9;
+            padding: 4px 12px;
+            border-radius: 20px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+            white-space: nowrap;
+            transition: background-color 0.3s;
+        }
+
+        /* حاوية سيارة السباق (صفرية الأبعاد لضمان التمركز الدقيق للـ x و y) */
+        .car-container {
+            position: absolute;
+            right: 15%; 
+            bottom: 25%; /* تبدأ من النقطة الأولى تماماً */
+            z-index: 10;
+            width: 0; height: 0;
+            transition: right 1.2s cubic-bezier(0.34, 1.56, 0.64, 1), bottom 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* السيارة المائلة (تجبر المتصفح على جعل العجلات تلامس خط المسار بالضبط) */
+        .emoji-car {
+            position: absolute;
+            bottom: 0; /* القاعدة تلتصق بنقطة التمركز */
+            left: 50%;
+            transform: translateX(-50%) rotate(25deg); /* إمالة واقعية */
+            transform-origin: bottom center; /* نقطة الارتكاز هي العجلات */
+            font-size: clamp(2.2rem, 5vw, 3.5rem); 
+            filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.5));
+            line-height: 1;
+            margin: 0;
+        }
+
+        /* أيقونة الولد (أنت) بجانب نقطة البداية */
+        .avatar-start {
+            position: absolute;
+            right: 4%;
+            bottom: 12%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 6;
+        }
+        .avatar-start span:first-child { font-size: 1.6rem; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3)); }
+        .label-you {
+            font-size: 0.65rem;
+            color: white;
+            background-color: var(--primary-blue);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 900;
+            margin-top: -5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* كأس الفوز بقمة الجبل (يظهر فوق كلمة ممتاز) */
+        .finish-trophy {
+            position: absolute;
+            bottom: 100%; 
+            left: 50%;
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            opacity: 0;
+            transform: translateX(-50%) scale(0);
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            filter: drop-shadow(0 5px 10px rgba(255, 215, 0, 0.8));
+            z-index: 20;
+            margin-bottom: -5px;
+        }
+        .finish-trophy.show-trophy {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+            animation: trophy-bounce 1s infinite alternate;
+        }
+        @keyframes trophy-bounce {
+            from { transform: translateX(-50%) scale(1) translateY(0); }
+            to { transform: translateX(-50%) scale(1.1) translateY(-10px); }
+        }
+
+        /* تأثيرات الوجوه */
+        @keyframes happy-bounce {
+            0% { transform: scale(1); }
+            30% { transform: scale(1.6) translateY(-15px) rotate(-15deg); }
+            60% { transform: scale(1.6) translateY(-15px) rotate(15deg); }
+            100% { transform: scale(1.5) translateY(-10px) rotate(0deg); }
+        }
+        @keyframes sad-shake {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.3) translateY(-5px) translateX(-5px); }
+            50% { transform: scale(1.3) translateY(-5px) translateX(5px); }
+            75% { transform: scale(1.3) translateY(-5px) translateX(-5px); }
+            100% { transform: scale(1.3) translateY(-5px) translateX(0); }
+        }
+        @keyframes mid-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4) translateY(-10px); }
+            100% { transform: scale(1.3) translateY(-5px); }
+        }
+        .active-good { animation: happy-bounce 0.8s forwards; filter: drop-shadow(0 0 10px rgba(76, 175, 80, 1)); }
+        .active-mid { animation: mid-pop 0.5s forwards; filter: drop-shadow(0 0 10px rgba(255, 152, 0, 1)); }
+        .active-bad { animation: sad-shake 0.6s forwards; filter: drop-shadow(0 0 10px rgba(244, 67, 54, 1)); }
+
+        /* صندوق التوجيه السفلي (الآن له مساحة ممتازة بالأسفل ولن يغطي المسار أبداً) */
+        .track-status-box {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 85%;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .track-feedback {
+            color: #1f3b54;
+            font-size: clamp(0.95rem, 2vw, 1.3rem);
+            font-weight: 900;
+            text-align: center;
+        }
+
+        /* ----- القسم الأيمن (الكلمة والأزرار) ----- */
+        .instruction-area {
+            flex: 1.4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            background-color: transparent;
+            padding: 10px;
+            box-sizing: border-box;
+            border-radius: 20px;
+        }
+
+        .word-pin-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .pin-desc-text {
+            color: white;
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .word-display {
+            display: inline-block;
+            font-family: 'Noto Naskh Arabic', serif;
+            font-size: clamp(3.5rem, 8vw, 6rem);
+            color: white;
+            margin-bottom: 5px;
+            text-shadow: 3px 3px 0px rgba(0,0,0,0.2);
+            line-height: 1.2;
+            background: rgba(255,255,255,0.2);
+            padding: 0 30px;
+            border-radius: 20px;
+        }
+
+        .letter-span {
+            display: inline;
+            transition: color 0.15s ease-in-out;
+        }
+
+        .boy-controls-group {
+            width: 100%;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            background: white;
+            padding: 15px;
+            border-radius: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .character-img {
+            width: clamp(80px, 12vw, 120px);
+            height: auto;
+            object-fit: contain;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .btn {
+            font-family: 'Cairo', sans-serif;
+            font-size: clamp(1rem, 2.5vw, 1.2rem);
+            font-weight: bold;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            width: 100%;
+            max-width: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            transition: transform 0.1s;
+        }
+
+        .btn:active { transform: scale(0.95); }
+        .btn-listen { background: var(--primary-blue); }
+        .btn-record { background: var(--red-btn); }
+        .btn-restart { background: var(--green-btn); display: none; }
+
+        .btn-record.recording {
+            animation: pulseRecord 1s infinite alternate;
+            background: #c0392b;
+        }
+
+        @keyframes pulseRecord {
+            from { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7); }
+            to { box-shadow: 0 0 0 12px rgba(231, 76, 60, 0); }
+        }
+
+        .celebration-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 25px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        .celebration-overlay.show { opacity: 1; pointer-events: all; }
+        .celebration-title { font-size: clamp(2rem, 6vw, 3.5rem); color: #4CAF50; font-weight: 900; text-align: center; }
+
+        /* ----- تعديلات الموبايل ----- */
+        @media (max-width: 768px) {
+            html, body {
+                height: 100dvh; 
+                overflow: hidden; 
+            }
+            .main-header {
+                margin: 2px 0 5px 0; 
+                font-size: 1.4rem;
+            }
+            .app-wrapper {
+                flex-direction: column-reverse; 
+                padding: 8px; 
+                gap: 8px;
+                height: calc(100dvh - 55px); 
+            }
+            
+            .instruction-area {
+                flex: 1; 
+                padding: 5px;
+            }
+            .word-pin-container { margin-bottom: 5px; }
+            .pin-desc-text { margin-bottom: 5px; font-size: 0.85rem; }
+            .word-display { 
+                font-size: 2.8rem; 
+                padding: 0px 20px; 
+                line-height: 1.4; 
+            }
+            .boy-controls-group { padding: 8px; gap: 10px; }
+            .character-img { width: 70px; }
+            .btn { padding: 6px 15px; font-size: 0.95rem; }
+
+            .progress-track-area { 
+                flex: 1.4; 
+                width: 100%; 
+            }
+
+            .track-emoji { font-size: 1.4rem; }
+            .emoji-halo { width: 45px; height: 45px; }
+            .track-label { font-size: 0.7rem; padding: 2px 8px; }
+
+            .track-status-box { bottom: 8px; padding: 6px; width: 95%; }
+            .track-feedback { font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <button class="btn-exit" onclick="exitGame()">خُرُوجٌ 🚪</button>
+
+        <h1 class="main-header">مهرجان الحروف</h1>
+
+        <div class="app-wrapper">
+            <div class="progress-track-area">
+                <div class="progress-track-box">
+                    
+                    <svg class="road-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                        <polygon points="0,100 100,100 100,90 85,75 15,35 0,35" fill="#6d4c41" />
+                        <polygon points="30,100 100,100 100,90 85,75 15,35 0,35" fill="#8d6e63" />
+                        
+                        <line x1="85" y1="75" x2="15" y2="35" stroke="#333" stroke-width="8" stroke-linecap="round" />
+                        <line x1="85" y1="75" x2="15" y2="35" stroke="#555" stroke-width="6" stroke-linecap="round" />
+                        <line x1="85" y1="75" x2="15" y2="35" stroke="#fff" stroke-width="1" stroke-dasharray="3 3" stroke-linecap="round" />
+                    </svg>
+
+                    <span class="balloon balloon-red">🎈</span>
+                    <span class="balloon balloon-blue">🎈</span>
+                    <span class="star star-1">⭐</span>
+                    <span class="star star-2">⭐</span>
+
+                    <div class="car-container" id="player-car">
+                        <span class="emoji-car">🏎️</span>
+                    </div>
+
+                    <div class="avatar-start">
+                        <span>👦</span>
+                        <span class="label-you">أَنْتَ</span>
+                    </div>
+
+                    <div class="point-marker point-start" id="marker-bad">
+                        <div class="marker-content">
+                            <div class="emoji-halo"><span class="track-emoji" id="emoji-bad">😟</span></div>
+                            <div class="track-label" id="label-bad">مُبْتَدِئ</div>
+                        </div>
+                    </div>
+
+                    <div class="point-marker point-mid" id="marker-mid">
+                        <div class="marker-content">
+                            <div class="emoji-halo"><span class="track-emoji" id="emoji-mid">😐</span></div>
+                            <div class="track-label" id="label-mid">مُتَوَسِّط</div>
+                        </div>
+                    </div>
+
+                    <div class="point-marker point-end" id="marker-good">
+                        <div class="marker-content">
+                            <span class="finish-trophy" id="trophy-icon">🏆</span>
+                            <div class="emoji-halo"><span class="track-emoji" id="emoji-good">😍</span></div>
+                            <div class="track-label" id="label-good">مُمْتَاز</div>
+                        </div>
+                    </div>
+
+                    <div class="track-status-box">
+                        <div class="track-feedback" id="gauge-feedback">جَاهِزٌ لِلْبَدْء! اِصْعَدِ الْجَبَلَ ⛰️</div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="instruction-area">
+                <div class="word-pin-container">
+                    <p class="pin-desc-text">سَاعِدِ الْحَاكَوَاتِيَّ عَلَى قِرَاءَةِ الْكَلِمَةِ</p>
+                    <div class="word-display" id="word-display">بَيْتٌ</div>
+                </div>
+
+                <div class="boy-controls-group">
+                    <img src="boy.png" class="character-img" alt="شخصية طفل">
+                    <div class="controls" id="controls-box">
+                        <button class="btn btn-listen" id="listen-btn" onclick="playTargetAudio()">
+                            اسْتَمِع 🔊
+                        </button>
+                        <button class="btn btn-record" id="record-btn" onclick="toggleRecording()">
+                            قُلْ هَذَا 🎤
+                        </button>
+                        <button class="btn btn-restart" id="restart-btn" onclick="restartGame()">
+                            إِعَادَةُ اللَّعْبِ 🔄
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="celebration-overlay" id="celebration">
+                <div class="celebration-title">مُمْتَاز!<br>أَنْتَ بَطَلٌ 🌟</div>
+            </div>
+        </div>
+    </div>
+
+    <audio id="target-audio" src="word-audio-0.mp3"></audio>
+    <audio id="rise-audio" src="rise-sound.mp3"></audio>
+    <audio id="win-audio" src="win-sound.mp3"></audio>
+
+    <script>
+        const wordsData = [
+            { text: "بَيْتٌ", target: "بيت", variations: ["بيت", "بيتون", "البيت", "بايت"] },
+            { text: "بَابٌ", target: "باب", variations: ["باب", "بابون", "الباب"] },
+            { text: "بَحْرٌ", target: "بحر", variations: ["بحر", "بحرون", "البحر", "بحار"] }
+        ];
+
+        let currentIndex = 0;
+        let printInterval = null; 
+
+        const wordDisplay = document.getElementById('word-display');
+        const recordBtn = document.getElementById('record-btn');
+        const listenBtn = document.getElementById('listen-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        
+        const targetAudio = document.getElementById('target-audio');
+        const riseAudio = document.getElementById('rise-audio');
+        const winAudio = document.getElementById('win-audio');
+        
+        const playerCar = document.getElementById('player-car');
+        const trophyIcon = document.getElementById('trophy-icon');
+
+        const gaugeFeedback = document.getElementById('gauge-feedback');
+        const celebrationOverlay = document.getElementById('celebration');
+
+        // متغيرات الإيموجي والعلامات
+        const emojiBad = document.getElementById('emoji-bad');
+        const emojiMid = document.getElementById('emoji-mid');
+        const emojiGood = document.getElementById('emoji-good');
+        
+        const markerBad = document.getElementById('marker-bad');
+        const markerMid = document.getElementById('marker-mid');
+        const markerGood = document.getElementById('marker-good');
+
+        const labelBad = document.getElementById('label-bad');
+        const labelMid = document.getElementById('label-mid');
+        const labelGood = document.getElementById('label-good');
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let isRecording = false;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'ar-SA'; 
+            recognition.continuous = false; 
+            recognition.interimResults = false;
+
+            recognition.onstart = function() {
+                isRecording = true;
+                recordBtn.classList.add("recording");
+                recordBtn.innerHTML = "⏹ جَارِي الِاسْتِمَاع";
+                gaugeFeedback.innerText = "أَنَا أَسْمَعُكَ...";
+                resetColorSpans(); 
+                resetGauge(); 
+            };
+
+            recognition.onresult = function(event) {
+                isRecording = false;
+                stopRecordingUI();
+                const spokenWord = event.results[0][0].transcript;
+                evaluateWord(spokenWord);
+            };
+
+            recognition.onerror = function(event) {
+                isRecording = false;
+                stopRecordingUI();
+                gaugeFeedback.innerText = "لَمْ أَسْمَعْ! أَعِدْ";
+                gaugeFeedback.style.color = "#FFC107";
+            };
+
+            recognition.onend = function() {
+                isRecording = false;
+                stopRecordingUI();
+            };
+        } else {
+            gaugeFeedback.innerText = "مُتَصَفِّحُكَ لَا يَدْعَمُ الصَّوْت";
+        }
+
+        function stopRecordingUI() {
+            recordBtn.classList.remove("recording");
+            recordBtn.innerHTML = "قُلْ هَذَا 🎤";
+        }
+
+        function toggleRecording() {
+            if (!recognition) return;
+            if (isRecording) {
+                recognition.abort();
+                isRecording = false;
+                stopRecordingUI();
+            } else {
+                try { 
+                    recognition.start(); 
+                } catch(e) {
+                    recognition.abort();
+                    isRecording = false;
+                    stopRecordingUI();
+                }
+            }
+        }
+
+        function playTargetAudio() {
+            if (isRecording && recognition) {
+                recognition.abort();
+                isRecording = false;
+                stopRecordingUI();
+            }
+
+            resetGauge();
+            resetColorSpans();
+            
+            targetAudio.currentTime = 0;
+            targetAudio.play().catch(e => {
+                console.log("تأكد من وضع ملفات الصوت في نفس المجلد");
+            });
+
+            const spans = document.querySelectorAll('.letter-span');
+            if(spans.length === 0) return;
+
+            let i = 0;
+            printInterval = setInterval(() => {
+                if (i < spans.length) {
+                    spans[i].style.color = '#FFC107'; 
+                    i++;
+                } else {
+                    clearInterval(printInterval);
+                    setTimeout(resetColorSpans, 800);
+                }
+            }, 350); 
+        }
+
+        function loadWord(index) {
+            if(index >= wordsData.length) {
+                wordDisplay.innerHTML = `<span style="color:#4CAF50;">النِّهَايَة 🎉</span>`;
+                gaugeFeedback.innerText = "أَنْهَيْتَ الكَلِمَات كُلّها!";
+                gaugeFeedback.style.color = "#4CAF50";
+                recordBtn.style.display = "none";
+                listenBtn.style.display = "none";
+                restartBtn.style.display = "flex";
+                return;
+            }
+            
+            const rawText = wordsData[index].text;
+            const clusters = rawText.match(/(.)[\u0617-\u061A\u064B-\u0652]*/g) || [];
+            
+            wordDisplay.innerHTML = ''; 
+            clusters.forEach(cluster => {
+                const span = document.createElement('span');
+                span.className = 'letter-span';
+                span.innerText = cluster;
+                wordDisplay.appendChild(span);
+            });
+
+            targetAudio.src = `word-audio-${index}.mp3`;
+            resetGauge();
+            gaugeFeedback.innerText = "جَاهِزٌ لِلْبَدْء! اِصْعَدِ الْجَبَلَ ⛰️";
+            gaugeFeedback.style.color = "#1f3b54";
+        }
+
+        function resetColorSpans() {
+            clearInterval(printInterval);
+            const spans = document.querySelectorAll('.letter-span');
+            spans.forEach(span => span.style.color = 'white');
+        }
+
+        function stripTashkeel(text) {
+            return text.replace(/[\u0617-\u061A\u064B-\u0652]/g, "").trim();
+        }
+
+        function evaluateWord(spokenText) {
+            let cleanSpoken = stripTashkeel(spokenText);
+            let finalScore = 0;
+            let currentVariations = wordsData[currentIndex].variations;
+            let targetWord = wordsData[currentIndex].target;
+
+            for (let i = 0; i < currentVariations.length; i++) {
+                if (cleanSpoken.includes(currentVariations[i])) {
+                    finalScore = 100;
+                    break;
+                }
+            }
+
+            if (finalScore === 0) {
+                let spokenWordsArray = cleanSpoken.split(/\s+/);
+                let bestMatchPercent = 0;
+                spokenWordsArray.forEach(word => {
+                    let similarity = getSimilarityPercent(targetWord, word);
+                    if (similarity > bestMatchPercent) bestMatchPercent = similarity;
+                });
+                finalScore = bestMatchPercent;
+            }
+
+            updateGaugeDisplay(finalScore);
+        }
+
+        function getSimilarityPercent(target, spoken) {
+            let longer = target.length > spoken.length ? target : spoken;
+            let shorter = target.length > spoken.length ? spoken : target;
+            if (longer.length === 0) return 100;
+            let costs = new Array();
+            for (let i = 0; i <= longer.length; i++) {
+                let lastValue = i;
+                for (let j = 0; j <= shorter.length; j++) {
+                    if (i == 0) costs[j] = j;
+                    else {
+                        if (j > 0) {
+                            let newValue = costs[j - 1];
+                            if (longer.charAt(i - 1) != shorter.charAt(j - 1))
+                                newValue = Math.min(Math.min(newValue, lastValue), costs[j]) + 1;
+                            costs[j - 1] = lastValue;
+                            lastValue = newValue;
+                        }
+                    }
+                }
+                if (i > 0) costs[shorter.length] = lastValue;
+            }
+            let distance = costs[shorter.length];
+            return Math.round(((longer.length - distance) / longer.length) * 100);
+        }
+
+        function updateGaugeDisplay(score) {
+            // صعوداً في الجبل من (15,25) إلى (85,65) - حساب رياضي دقيق جداً 
+            const targetRight = 15 + (score / 100) * 70;
+            const targetBottom = 25 + (score / 100) * 40;
+            
+            // تحريك السيارة
+            playerCar.style.right = `${targetRight}%`;
+            playerCar.style.bottom = `${targetBottom}%`;
+            
+            riseAudio.currentTime = 0;
+            riseAudio.play().catch(e => {});
+
+            setTimeout(() => {
+                riseAudio.pause();          
+                riseAudio.currentTime = 0;  
+
+                emojiBad.classList.remove('active-bad');
+                emojiMid.classList.remove('active-mid');
+                emojiGood.classList.remove('active-good');
+                
+                markerBad.style.zIndex = '5';
+                markerMid.style.zIndex = '5';
+                markerGood.style.zIndex = '5';
+
+                labelBad.style.backgroundColor = '#e8f5e9';
+                labelMid.style.backgroundColor = '#e8f5e9';
+                labelGood.style.backgroundColor = '#e8f5e9';
+
+                if (score >= 80) {
+                    gaugeFeedback.innerText = "مُمْتَاز! لَقَدْ وَصَلْتَ لِلْقِمَّةِ 🏆";
+                    gaugeFeedback.style.color = "#4CAF50";
+                    
+                    emojiGood.classList.add('active-good');
+                    markerGood.style.zIndex = '15'; 
+                    labelGood.style.backgroundColor = '#c8e6c9'; 
+
+                    trophyIcon.classList.add('show-trophy');
+                    triggerCelebration();
+
+                } else if (score >= 40) {
+                    gaugeFeedback.innerText = "جَيِّد، وَاصِلِ الصُّعُودَ! 🏎️";
+                    gaugeFeedback.style.color = "#FF9800";
+                    
+                    emojiMid.classList.add('active-mid');
+                    markerMid.style.zIndex = '15';
+                    labelMid.style.backgroundColor = '#ffe0b2'; 
+
+                } else {
+                    gaugeFeedback.innerText = "حَاوِل مُجَدَّداً لِتَصْعَدَ! 🏎️";
+                    gaugeFeedback.style.color = "#F44336";
+                    
+                    emojiBad.classList.add('active-bad');
+                    markerBad.style.zIndex = '15';
+                    labelBad.style.backgroundColor = '#ffcdd2'; 
+                }
+            }, 1200); 
+        }
+
+        function triggerCelebration() {
+            setTimeout(() => {
+                celebrationOverlay.classList.add('show');
+                winAudio.currentTime = 0;
+                winAudio.play().catch(e => {});
+
+                setTimeout(() => {
+                    celebrationOverlay.classList.remove('show');
+                    currentIndex++; 
+                    setTimeout(() => {
+                        loadWord(currentIndex);
+                    }, 500);
+                }, 3000);
+            }, 800); 
+        }
+
+        function resetGauge() {
+            // إرجاع السيارة لنقطة البداية (مبتدئ)
+            playerCar.style.right = "15%"; 
+            playerCar.style.bottom = "25%"; 
+
+            trophyIcon.classList.remove('show-trophy');
+            
+            emojiBad.classList.remove('active-bad');
+            emojiMid.classList.remove('active-mid');
+            emojiGood.classList.remove('active-good');
+            
+            markerBad.style.zIndex = '5';
+            markerMid.style.zIndex = '5';
+            markerGood.style.zIndex = '5';
+
+            labelBad.style.backgroundColor = '#e8f5e9';
+            labelMid.style.backgroundColor = '#e8f5e9';
+            labelGood.style.backgroundColor = '#e8f5e9';
+
+            if(currentIndex < wordsData.length) {
+                gaugeFeedback.innerText = "جَاهِزٌ لِلْبَدْء! اِصْعَدِ الْجَبَلَ ⛰️";
+                gaugeFeedback.style.color = "#1f3b54";
+            }
+        }
+
+        function restartGame() {
+            currentIndex = 0;
+            restartBtn.style.display = "none";
+            recordBtn.style.display = "flex";
+            listenBtn.style.display = "flex";
+            loadWord(0);
+        }
+
+        function exitGame() {
+            if(confirm("هل تريد الخروج وإغلاق اللعبة الفنية؟")) {
+                window.close();
+                gaugeFeedback.innerText = "مَعَ السَّلَامَةِ! 👋";
+                gaugeFeedback.style.color = "#FFC107";
+            }
+        }
+
+        window.onload = () => {
+            loadWord(0);
+        };
+    </script>
+</body>
+</html>
